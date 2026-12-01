@@ -1,6 +1,7 @@
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import type { Logger } from '../Logger.js';
 import { mergeLeftOut, notAcceptedSummary } from '../leftOut.js';
+import { NO_CAPTURE_DATE_REASON } from '../scan/CaptureDate.js';
 import { CONTENT_MISMATCH_REASON, tooLargeReason, tooSmallReason } from '../scan/IntakeRules.js';
 import { cleanText, NAME_MAX, PATH_MAX, UNTRUSTED } from '../untrusted.js';
 import { planTargets, planTotals, type UploadPlan } from '../upload/UploadPlan.js';
@@ -82,7 +83,10 @@ function leftOutLines(plan: UploadPlan): string[] {
         lines.push(`${areLeftOut(notAccepted.photos)} (${types}): ${notAccepted.reason}.`);
     }
     const files = mergeLeftOut(plan.folders.map((folder) => folder.leftOut));
-    const counted: Array<[number, string]> = [[files.contentMismatches.length, CONTENT_MISMATCH_REASON]];
+    const counted: Array<[number, string]> = [
+        [files.contentMismatches.length, CONTENT_MISMATCH_REASON],
+        [files.noCaptureDate.length, NO_CAPTURE_DATE_REASON],
+    ];
     if (plan.limits !== null) {
         counted.push([files.tooSmall.length, tooSmallReason(plan.limits)], [files.tooLarge.length, tooLargeReason(plan.limits)]);
     }

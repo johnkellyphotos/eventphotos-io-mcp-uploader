@@ -22,6 +22,40 @@ export const UNKNOWN_EVENT_ID = 9;
 const NO_SUCH_EVENT = 'No event with that id on this account.';
 export const FTP_USERNAME = 'owner-mcp-1';
 const JPEG_START = Buffer.from([0xff, 0xd8, 0xff, 0xe0]);
+const EXIF_DATE = '2026:05:02 09:41:00\0';
+
+/** A TIFF block whose Exif IFD holds DateTimeOriginal, as a camera writes it, in either byte order. */
+export function exifTiff(date: string = EXIF_DATE, little = true): Buffer {
+    const dateBytes = Buffer.from(date, 'latin1');
+    const tiff = Buffer.alloc(8 + 2 + 12 + 4 + 2 + 12 + 4 + dateBytes.length);
+    const u16 = (value: number, at: number) => (little ? tiff.writeUInt16LE(value, at) : tiff.writeUInt16BE(value, at));
+    const u32 = (value: number, at: number) => (little ? tiff.writeUInt32LE(value, at) : tiff.writeUInt32BE(value, at));
+    tiff.write(little ? 'II' : 'MM', 0, 'latin1');
+    u16(42, 2);
+    u32(8, 4);
+    u16(1, 8);
+    u16(0x8769, 10);
+    u16(4, 12);
+    u32(1, 14);
+    u32(26, 18);
+    u32(0, 22);
+    u16(1, 26);
+    u16(0x9003, 28);
+    u16(2, 30);
+    u32(dateBytes.length, 32);
+    u32(44, 36);
+    u32(0, 40);
+    dateBytes.copy(tiff, 44);
+    return tiff;
+}
+
+/** A JPEG SOI followed by an APP1 Exif segment carrying exifTiff(). */
+export function exifJpegStart(date: string = EXIF_DATE): Buffer {
+    const payload = Buffer.concat([Buffer.from('Exif\0\0', 'latin1'), exifTiff(date)]);
+    const length = Buffer.alloc(2);
+    length.writeUInt16BE(payload.length + 2);
+    return Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe1]), length, payload]);
+}
 
 export class MemorySecrets implements SecretStore {
     readonly values = new Map<string, string>();
@@ -79,10 +113,11 @@ export async function temporaryDirectory(prefix: string): Promise<string> {
     return realpath(await mkdtemp(path.join(os.tmpdir(), `epio-${prefix}-`)));
 }
 
-export async function writePhoto(folder: string, name: string, bytes = 2048, mtime?: Date): Promise<string> {
+export async function writePhoto(folder: string, name: string, bytes = 2048, mtime?: Date, exif = true): Promise<string> {
     await mkdir(folder, { recursive: true });
     const file = path.join(folder, name);
-    await writeFile(file, Buffer.concat([JPEG_START, randomBytes(Math.max(0, bytes - JPEG_START.length))]));
+    const start = exif ? exifJpegStart() : JPEG_START;
+    await writeFile(file, Buffer.concat([start, randomBytes(Math.max(0, bytes - start.length))]));
     if (mtime !== undefined) {
         await utimes(file, mtime, mtime);
     }

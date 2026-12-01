@@ -17,6 +17,7 @@ enum ImportMode {
 }
 
 const LIST_LIMIT_MAX = 100;
+const PROBLEMS_LIMIT_MAX = 200;
 const URL_MAX = 1028;
 const RESULT_SETS_MAX = 50;
 const RESULTS_WORKFLOW = 'If the user names a race but gives no link, search the web for its official results page on a supported '
@@ -75,6 +76,23 @@ export function registerPassthroughTools(server: McpServer, context: CompanionCo
         inputSchema: { event_id: eventId },
         annotations: { readOnlyHint: true, openWorldHint: true },
     }, async ({ event_id }) => relay(context, RemoteTool.GET_INTAKE_STATUS, { [RemoteArgument.EVENT_ID]: event_id }));
+
+    server.registerTool(RemoteTool.GET_EVENT_PROBLEMS, {
+        title: 'Event problems',
+        description: 'The problems the event page shows for an event: each distinct message with its urgency, how often it happened, '
+            + 'when, and whether it is open, dismissed or resolved. The intake explains every file it could not import here (no EXIF '
+            + `capture date, not an image, over the photo limit), so read it when fewer photos arrived than were uploaded. ${SERVER_NOTE} ${UNTRUSTED_NOTE}`,
+        inputSchema: {
+            event_id: eventId,
+            status: z.enum(['open', 'dismissed', 'resolved', 'all']).optional().describe('Which problems to list; open is the default.'),
+            limit: z.number().int().min(1).max(PROBLEMS_LIMIT_MAX).optional().describe(`At most this many problem groups (default 50, at most ${PROBLEMS_LIMIT_MAX}).`),
+        },
+        annotations: { readOnlyHint: true, openWorldHint: true },
+    }, async ({ event_id, status, limit }) => relay(context, RemoteTool.GET_EVENT_PROBLEMS, withoutUnset({
+        [RemoteArgument.EVENT_ID]: event_id,
+        [RemoteArgument.PROBLEM_STATUS]: status,
+        [RemoteArgument.LIMIT]: limit,
+    })));
 
     server.registerTool(RemoteTool.GET_EVENT_LINKS, {
         title: 'Event links',

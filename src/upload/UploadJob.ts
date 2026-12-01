@@ -177,7 +177,7 @@ export class UploadJob {
     progress(): JobProgress {
         const uploadedBytes = this.bytesDone + this.workers.reduce((sum, worker) => sum + worker.inFlightBytes, 0);
         const rate = this.finished ? 0 : this.rate(uploadedBytes);
-        const leftOut = this.leftOut.contentMismatches.length + this.leftOut.tooSmall.length + this.leftOut.tooLarge.length;
+        const leftOut = this.leftOut.contentMismatches.length + this.leftOut.noCaptureDate.length + this.leftOut.tooSmall.length + this.leftOut.tooLarge.length;
         const remainingFiles = this.items.length - this.uploaded - this.alreadyUploaded - this.failed - leftOut;
         const remainingBytes = Math.max(0, this.totalBytes - uploadedBytes);
         return {

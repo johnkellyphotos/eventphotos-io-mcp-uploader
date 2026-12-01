@@ -24,6 +24,7 @@ export const TOOL_SCOPES: Record<string, string> = {
     list_events: 'events:read',
     get_upload_target: 'events:read',
     get_event_links: 'events:read',
+    get_event_problems: 'intake:read',
     list_image_folders: 'events:read',
     get_upload_settings: 'events:read',
     estimate_upload_cost: 'events:read',

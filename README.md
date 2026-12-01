@@ -72,7 +72,7 @@ settings when you agree (`events:write`), see photo intake status (`intake:read`
 
 The sign-in is kept in your operating system's keychain: Keychain on macOS, Credential Manager on Windows, and a Secret
 Service keyring (GNOME Keyring or KWallet) on Linux. It is never written to a file. If no keychain is available, the
-tools that talk to EventPhotos IO (`plan_upload`, `upload_photos`, `list_events`, `get_intake_status`,
+tools that talk to EventPhotos IO (`plan_upload`, `upload_photos`, `list_events`, `get_intake_status`, `get_event_problems`,
 `get_event_links`, `get_results_import_status`, `preview_results_url`, `import_results`) will not run until one is; scanning a folder still works.
 
 On your first upload, the companion creates its own FTP login (an FTP sub-login) on your EventPhotos IO account. It
@@ -103,6 +103,10 @@ refuse is uploaded:
   (for example a renamed ZIP or document) is left out with the reason "file contents do not match its name". This
   protects your FTP login: the intake removes such files, and if three different removed files are uploaded on two or
   more days within 30 days, the FTP login is turned off.
+- **Capture date.** Every photo must carry a capture date and time in its EXIF data (DateTimeOriginal, DateTimeDigitized
+  or DateTime). Screenshots, images exported without metadata and some edited files have none; the intake sets those
+  aside in `.rejected`, so the plan leaves them out with the reason "no capture date and time in its EXIF data" and
+  names them. Re-export them with EXIF data kept.
 - **Size.** Files smaller or larger than the intake's limits are left out, with the limit in the reason (for example
   "smaller than the intake minimum of 1 KB"). The limits come from EventPhotos IO with each plan and are checked again
   when the upload starts.
@@ -125,7 +129,7 @@ Ask your AI app something like "Upload the photos in my Race 2026 folder to my r
    and without it nothing is uploaded. If your app also shows a confirmation popup, declining it stops the upload; a popup
    the app answers by itself does not start one. It creates the folders the plan lists, then uploads,
 7. report progress (`upload_progress`) and, when it is done, intake status and links (`get_intake_status`,
-   `get_event_links`).
+   `get_event_links`); if fewer photos arrived than were sent, `get_event_problems` says why each file was not imported.
 
 Good to know:
 

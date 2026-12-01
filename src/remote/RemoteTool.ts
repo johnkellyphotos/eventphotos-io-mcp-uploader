@@ -5,6 +5,7 @@ export enum RemoteTool {
     GET_FTP_SUBLOGIN = 'get_ftp_sublogin',
     ROTATE_FTP_SUBLOGIN = 'rotate_ftp_sublogin',
     GET_INTAKE_STATUS = 'get_intake_status',
+    GET_EVENT_PROBLEMS = 'get_event_problems',
     GET_EVENT_LINKS = 'get_event_links',
     LIST_IMAGE_FOLDERS = 'list_image_folders',
     ADD_IMAGE_FOLDER = 'add_image_folder',
@@ -22,6 +23,7 @@ export enum RemoteTool {
 
 export enum RemoteArgument {
     EVENT_ID = 'event_id',
+    PROBLEM_STATUS = 'status',
     STATUS = 'status',
     LIMIT = 'limit',
     OFFSET = 'offset',

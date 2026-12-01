@@ -11,6 +11,8 @@ import { appDataDir } from '../src/upload/appDataDir.js';
 import { ftpDirectory, relativeEventFolder, UnusableRemotePathError } from '../src/upload/remotePath.js';
 import { USER_AGENT, VERSION } from '../src/version.js';
 import { Logger } from '../src/Logger.js';
+import { bufferHasCaptureDate } from '../src/scan/CaptureDate.js';
+import { exifJpegStart, exifTiff } from './support/harness.js';
 
 describe('configuration', () => {
     it('uses the production server unless EVENTPHOTOS_MCP_URL is set', () => {
@@ -167,5 +169,28 @@ describe('ensureSessionBusAddress', () => {
         assert.equal(ensureSessionBusAddress(env, 'linux', () => true, 1000), 'unix:path=/custom');
         assert.equal(ensureSessionBusAddress({}, 'darwin', () => true, 501), undefined);
         assert.equal(ensureSessionBusAddress({}, 'linux', () => false, 1000), undefined);
+    });
+});
+
+describe('capture date', () => {
+    it('finds DateTimeOriginal in a JPEG Exif segment, also behind a JFIF segment', async () => {
+        assert.equal(await bufferHasCaptureDate(exifJpegStart()), true);
+        const jfif = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10]), Buffer.alloc(14), exifJpegStart().subarray(2)]);
+        assert.equal(await bufferHasCaptureDate(jfif), true);
+    });
+
+    it('treats a blank date, a JPEG without Exif and a non-image as having no capture date', async () => {
+        assert.equal(await bufferHasCaptureDate(exifJpegStart('    \0')), false);
+        assert.equal(await bufferHasCaptureDate(Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 1, 2, 3])), false);
+        assert.equal(await bufferHasCaptureDate(Buffer.from('not a photo')), false);
+        assert.equal(await bufferHasCaptureDate(Buffer.alloc(0)), false);
+    });
+
+    it('reads DateTime from a TIFF header directly', async () => {
+        const tiff = exifJpegStart().subarray(4 + 2 + 6);
+        assert.equal(await bufferHasCaptureDate(tiff), true);
+        assert.equal(await bufferHasCaptureDate(exifTiff(undefined, false)), true);
+        const truncated = tiff.subarray(0, 30);
+        assert.equal(await bufferHasCaptureDate(truncated), false);
     });
 });

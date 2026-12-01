@@ -123,7 +123,7 @@ describe('sign-in (OAuth 2.1 against the remote server)', () => {
             assert.equal(request.headers['x-eventphotos-companion-version'], VERSION, `${request.method} ${request.path}`);
         }
         assert.equal(USER_AGENT, `eventphotos-mcp-uploader/${VERSION}`);
-        assert.equal(VERSION, '1.0.2');
+        assert.equal(VERSION, '1.0.3');
     });
 
     it('surfaces the server\'s upgrade message when it refuses this companion version', async () => {

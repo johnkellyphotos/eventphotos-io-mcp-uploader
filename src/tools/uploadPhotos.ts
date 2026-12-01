@@ -35,7 +35,7 @@ export function registerUploadPhotos(server: McpServer, context: CompanionContex
             + 'and an explicit decline there stops the upload. It checks the blockers again and refuses, listing each with its fix and '
             + 'creating nothing, while any remain. Then it creates the image folders and monitored FTP folders the plan lists '
             + '(their ids are in created) and uploads the JPEG and TIFF photos over encrypted FTP (FTPS), 4 files at a time, in '
-            + 'the background. Files the intake would refuse are left out, never sent. Photos already uploaded are skipped, so a '
+            + 'the background. Files the intake would refuse (wrong contents, no EXIF capture date, outside the size limits) are left out, never sent. Photos already uploaded are skipped, so a '
             + `rerun resumes. Nothing is ever deleted, on this computer or on EventPhotos IO. ${UNTRUSTED_NOTE}`,
         inputSchema: { plan_id: planIdSchema, confirmed: confirmedSchema },
         annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true },

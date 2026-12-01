@@ -4,6 +4,7 @@ import { type ImageFolders, type UploadCost, UploadCostSchema, UploadEditSetting
 import { callForData } from '../remote/remoteData.js';
 import type { RemoteCaller } from '../remote/RemoteSession.js';
 import { RemoteArgument, RemoteTool } from '../remote/RemoteTool.js';
+import { fileHasCaptureDate } from '../scan/CaptureDate.js';
 import { DEFAULT_SCAN_LIMITS, type FolderImages, type FolderScanner, FolderTooLargeError } from '../scan/FolderScanner.js';
 import { type SizeLimits, SizeVerdict, sizeVerdict } from '../scan/IntakeRules.js';
 import { PathRefusedError } from '../scan/PathPolicy.js';
@@ -26,6 +27,7 @@ const NAME_JOINER = '_';
 const FOLDER_FALLBACK = 'folder';
 const EXISTING_KEY = 'id:';
 const NEW_KEY = 'new:';
+const CAPTURE_DATE_READS_AT_ONCE = 16;
 const FTP_NOT_READY = 'The account\'s FTP access is not ready yet. Check the FTP page in the EventPhotos IO dashboard.';
 
 type LocalFolder = { folder: string } & FolderImages;
@@ -256,7 +258,7 @@ export class UploadPlanner {
             }
             const taken = takenNames.get(folderTarget) ?? new Set<string>();
             takenNames.set(folderTarget, taken);
-            folders.push(this.plannedFolder(eventId, images, folderTarget, taken, manifest, limits));
+            folders.push(await leaveOutWithoutCaptureDate(this.plannedFolder(eventId, images, folderTarget, taken, manifest, limits)));
         }
         if (problems.length > 0) {
             throw new PlanRefusedError(problems);
@@ -340,7 +342,7 @@ export class UploadPlanner {
             symlinks: local.symlinks,
             otherFiles: local.otherFiles,
             notAcceptedPhotos: local.notAcceptedPhotos,
-            leftOut: { contentMismatches: local.contentMismatches, tooSmall: [], tooLarge: [] },
+            leftOut: { contentMismatches: local.contentMismatches, noCaptureDate: [], tooSmall: [], tooLarge: [] },
         };
         for (const image of local.images) {
             if (hasInvisibleCharacters(image.name)) {
@@ -387,4 +389,22 @@ export class UploadPlanner {
         taken.add(key(candidate));
         return candidate;
     }
+}
+
+/** The intake's EXIF test, made here so a photo with no capture date is left out of the plan instead of landing in .rejected. */
+async function leaveOutWithoutCaptureDate(planned: PlannedFolder): Promise<PlannedFolder> {
+    const kept: PlannedFile[] = [];
+    for (let start = 0; start < planned.files.length; start += CAPTURE_DATE_READS_AT_ONCE) {
+        const batch = planned.files.slice(start, start + CAPTURE_DATE_READS_AT_ONCE);
+        const dated = await Promise.all(batch.map((file) => (file.alreadyUploaded ? true : fileHasCaptureDate(file.localPath))));
+        batch.forEach((file, index) => {
+            if (dated[index] === true) {
+                kept.push(file);
+            } else {
+                planned.leftOut.noCaptureDate.push(file.localName);
+            }
+        });
+    }
+    planned.files = kept;
+    return planned;
 }

@@ -3,7 +3,8 @@ import { stat, symlink } from 'node:fs/promises';
 import path from 'node:path';
 import { after, before, beforeEach, describe, it } from 'node:test';
 import { UploadManifest } from '../src/upload/UploadManifest.js';
-import { data, DRAFT_EVENT_ID, errorText, type Harness, LIVE_EVENT_ID, startCompanionSharing, startHarness, writePhoto } from './support/harness.js';
+import { data, DRAFT_EVENT_ID, errorText, type Harness, LIVE_EVENT_ID, startCompanionSharing, startHarness, writePhoto, exifTiff } from './support/harness.js';
+import { NO_CAPTURE_DATE_REASON } from '../src/scan/CaptureDate.js';
 
 interface PlannedFolderSummary {
     untrusted: { local_folder: string; image_folder: string; remote_folder: string | null };
@@ -76,6 +77,7 @@ describe('plan_upload', () => {
         assert.deepEqual(plan.left_out, {
             not_accepted_photos: { reason: 'not accepted by intake, export as JPEG', photos: 3, by_type: { heic: 1, cr3: 1, png: 1 } },
             content_mismatch: { reason: 'file contents do not match its name', photos: 0, untrusted: { files: [] }, files_not_listed: 0 },
+            no_capture_date: { reason: NO_CAPTURE_DATE_REASON, photos: 0, untrusted: { files: [] }, files_not_listed: 0 },
             unreadable_names: 0,
             hidden_or_system: 0,
             symlinks: 0,
@@ -87,6 +89,22 @@ describe('plan_upload', () => {
         assert.deepEqual(harness.remote.toolCalls[2]?.args, { event_id: DRAFT_EVENT_ID, photo_count: 5 });
         assert.deepEqual(harness.state.folders.map((folder) => folder.name), ['Finish', 'Start']);
         assert.equal(harness.ftp.logins, 0);
+    });
+
+    it('leaves out photos with no EXIF capture date, naming them, as the intake would reject them', async () => {
+        const folder = path.join(harness.photos, 'Undated');
+        await writePhoto(folder, 'camera.jpg', 1000);
+        await writePhoto(folder, 'screenshot.jpg', 1000, undefined, false);
+        await writePhoto(folder, 'export.jpg', 1000, undefined, false);
+
+        const plan = data(await harness.call('plan_upload', { event_id: DRAFT_EVENT_ID, mappings: [{ folder, image_folder_id: 3 }] }));
+
+        assert.equal(plan.status, 'plan');
+        assert.deepEqual(plan.totals, { photos: 1, bytes: 1000, already_uploaded: 0, to_upload: 1, bytes_to_upload: 1000 });
+        const leftOut = (plan.left_out as { no_capture_date: { reason: string; photos: number; untrusted: { files: string[] } } }).no_capture_date;
+        assert.equal(leftOut.reason, NO_CAPTURE_DATE_REASON);
+        assert.equal(leftOut.photos, 2);
+        assert.deepEqual(leftOut.untrusted.files.sort(), ['export.jpg', 'screenshot.jpg']);
     });
 
     it('renames files that would collide in one FTP folder instead of overwriting', async () => {
@@ -190,8 +208,8 @@ describe('plan_upload intake checks', () => {
         await writePhoto(folder, 'small.jpg', 1000);
         await writePhoto(folder, 'fine.jpg', 3000);
         await writePhoto(folder, 'large.jpg', 1024 * 1024 + 1);
-        await writeBytes(folder, 'intel.tif', [0x49, 0x49, 0x2a, 0x00], 3000);
-        await writeBytes(folder, 'motorola.TIFF', [0x4d, 0x4d, 0x00, 0x2a], 3000);
+        await writeBytes(folder, 'intel.tif', [...exifTiff()], 3000);
+        await writeBytes(folder, 'motorola.TIFF', [...exifTiff(undefined, false)], 3000);
         await writeBytes(folder, 'archive.jpg', [0x50, 0x4b, 0x03, 0x04], 3000);
         await writeBytes(folder, 'script.jpeg', [...Buffer.from('<?php')], 3000);
         await writeBytes(folder, 'empty.jpg', [], 0);
