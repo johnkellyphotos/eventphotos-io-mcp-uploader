@@ -59,6 +59,7 @@ jobs:
           printf '%s\n' "$MCPB_SIGNING_KEY" > "$RUNNER_TEMP/mcpb-key.pem"
           npx mcpb sign build/*.mcpb --cert "$RUNNER_TEMP/mcpb-cert.pem" --key "$RUNNER_TEMP/mcpb-key.pem"
       - name: Publish to npm unless this version is already there
+        continue-on-error: true
         run: |
           name=$(node -p "require('./package.json').name")
           version=$(node -p "require('./package.json').version")
