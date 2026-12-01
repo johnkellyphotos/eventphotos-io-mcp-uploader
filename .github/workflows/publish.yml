@@ -62,7 +62,9 @@ jobs:
         run: |
           name=$(node -p "require('./package.json').name")
           version=$(node -p "require('./package.json').version")
-          if npm view "$name@$version" version >/dev/null 2>&1; then echo "$name@$version is already published; skipping"; else npm publish --provenance --access public; fi
+          if npm publish --provenance --access public; then exit 0; fi
+          published=$(npm view "$name@$version" version 2>/dev/null || true)
+          if [ "$published" = "$version" ]; then echo "$name@$version was already published; keeping it"; else exit 1; fi
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
       - name: GitHub release with the signed Claude Desktop extension
