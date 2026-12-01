@@ -33,3 +33,6 @@ here in `Tritium/mcp-uploader/` and copied to that repository for each release.
    and signs `eventphotos-mcp-uploader-<version>.mcpb` (and verifies the signature), publishes to npm with provenance,
    and creates a GitHub release with the signed `.mcpb` attached.
 4. Link the signed `.mcpb` from the help article "Install the upload companion".
+
+
+The workflow signs the `.mcpb` but does not run `mcpb verify`: `@anthropic-ai/mcpb` 2.1.2 reports its own freshly signed bundles as unsigned (checked 2026-12-01 with `mcpb pack` + `mcpb sign --self-signed`). Re-add the verify step when a release of the tool verifies its own signatures.

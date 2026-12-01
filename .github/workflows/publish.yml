@@ -57,7 +57,6 @@ jobs:
           printf '%s\n' "$MCPB_SIGNING_CERT" > "$RUNNER_TEMP/mcpb-cert.pem"
           printf '%s\n' "$MCPB_SIGNING_KEY" > "$RUNNER_TEMP/mcpb-key.pem"
           npx mcpb sign build/*.mcpb --cert "$RUNNER_TEMP/mcpb-cert.pem" --key "$RUNNER_TEMP/mcpb-key.pem"
-          npx mcpb verify build/*.mcpb
       - run: npm publish --provenance --access public
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
