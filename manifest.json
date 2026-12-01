@@ -1,0 +1,50 @@
+{
+  "manifest_version": "0.3",
+  "name": "eventphotos-mcp-uploader",
+  "display_name": "EventPhotos IO upload companion",
+  "version": "1.0.0",
+  "description": "Scan photo folders on this computer and upload them to your EventPhotos IO events over encrypted FTP.",
+  "long_description": "The EventPhotos IO upload companion lets Claude scan a photo folder on this computer, match each folder to an image folder of an event, draft or live (asking you before it creates a new one), plan the upload with its credit cost and anything that would stop the photos being imported, and upload the JPEG and TIFF photos over FTPS (explicit TLS) once you approve. Formats the FTP intake does not accept (PNG, HEIC, RAW, GIF, WEBP, BMP) are listed as left out and never uploaded. It signs in to EventPhotos IO in your browser with four permissions (events:read, events:write to add image folders and monitored FTP folders and change upload settings when you agree, intake:read, ftp:sublogin) and keeps the sign-in in your operating system keychain. On the first upload it creates its own FTP login on your account (the number of app FTP logins per account is a small number set by EventPhotos IO, two by default), whose password is also kept in your operating system keychain; your main FTP login is never used. It connects on port 2021 (FTPS) with passive ports 40000-40500. Uploads resume where they stopped, and nothing is ever deleted on this computer or on EventPhotos IO. Requires an EventPhotos IO Business account.",
+  "author": {
+    "name": "EventPhotos IO",
+    "url": "https://www.event-photos.io/"
+  },
+  "homepage": "https://www.event-photos.io/",
+  "documentation": "https://www.event-photos.io/Home/help/",
+  "support": "https://www.event-photos.io/Home/contact/",
+  "server": {
+    "type": "node",
+    "entry_point": "dist/index.js",
+    "mcp_config": {
+      "command": "node",
+      "args": ["${__dirname}/dist/index.js"],
+      "env": {}
+    }
+  },
+  "tools": [
+    { "name": "scan_folder", "description": "Scan a photo folder and its subfolders: JPEG and TIFF photo counts, sizes, and what is left out." },
+    { "name": "plan_upload", "description": "Dry run: match local folders to an event's image folders (asking about new ones), with the folders it will create, counts, credits, blockers and an estimated time." },
+    { "name": "upload_photos", "description": "Run an approved plan: create its image folders and monitored FTP folders, then upload over FTPS, 4 files at a time, resuming where it stopped." },
+    { "name": "upload_progress", "description": "Photos uploaded, failed and left, speed and time left for an upload." },
+    { "name": "list_events", "description": "The account's events with their draft or live state." },
+    { "name": "get_intake_status", "description": "Photo intake status for an event." },
+    { "name": "get_event_links", "description": "Dashboard, intake, photo manager, analytics and gallery links for an event." },
+    { "name": "list_image_folders", "description": "An event's image folders with their photo counts and monitored FTP folders." },
+    { "name": "get_upload_settings", "description": "An event's upload settings, photo limit and credits per photo." },
+    { "name": "update_upload_settings", "description": "Change an event's upload settings, only with your agreement." },
+    { "name": "estimate_upload_cost", "description": "The credits an upload costs, your balance and any shortfall." },
+    { "name": "get_results_import_status", "description": "The race results imported for an event and the supported results providers." },
+    { "name": "preview_results_url", "description": "Read a race results link without importing: race, year and result sets." },
+    { "name": "import_results", "description": "Import confirmed result sets from a race results link into an event." }
+  ],
+  "tools_generated": false,
+  "keywords": ["eventphotos", "photos", "upload", "ftps", "events"],
+  "license": "MIT",
+  "privacy_policies": ["https://www.event-photos.io/Home/privacy-policy/"],
+  "compatibility": {
+    "platforms": ["darwin", "win32", "linux"],
+    "runtimes": {
+      "node": ">=20.0.0"
+    }
+  }
+}

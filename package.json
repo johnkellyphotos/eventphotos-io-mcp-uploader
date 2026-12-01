@@ -1,0 +1,56 @@
+{
+  "name": "@eventphotos-io/mcp-uploader",
+  "version": "1.0.0",
+  "description": "EventPhotos IO upload companion: an MCP server that scans local photo folders and uploads them to your EventPhotos IO events over FTPS.",
+  "license": "MIT",
+  "author": "EventPhotos IO",
+  "homepage": "https://github.com/johnkellyphotos/eventphotos-io-mcp-uploader",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/johnkellyphotos/eventphotos-io-mcp-uploader.git"
+  },
+  "bugs": {
+    "url": "https://github.com/johnkellyphotos/eventphotos-io-mcp-uploader/issues"
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "eventphotos",
+    "ftps",
+    "photo-upload"
+  ],
+  "type": "module",
+  "bin": {
+    "eventphotos-mcp-uploader": "dist/index.js"
+  },
+  "files": [
+    "dist/**/*.js",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "node -e \"require('node:fs').rmSync('dist',{recursive:true,force:true})\" && tsc -p tsconfig.json",
+    "test": "node -e \"for (const d of ['build/src','build/test']) require('node:fs').rmSync(d,{recursive:true,force:true})\" && tsc -p tsconfig.test.json && node --test build/test/*.test.js",
+    "pack:mcpb": "npm run build && node scripts/build-mcpb.mjs",
+    "prepack": "npm run build"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "@napi-rs/keyring": "2.1.2",
+    "basic-ftp": "6.2.6",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@anthropic-ai/mcpb": "2.1.2",
+    "@types/node": "20.19.43",
+    "selfsigned": "5.5.0",
+    "typescript": "5.9.3"
+  }
+}
