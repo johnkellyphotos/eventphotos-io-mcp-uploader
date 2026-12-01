@@ -4,6 +4,7 @@ on:
   push:
     tags:
       - 'v*'
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -57,10 +58,14 @@ jobs:
           printf '%s\n' "$MCPB_SIGNING_CERT" > "$RUNNER_TEMP/mcpb-cert.pem"
           printf '%s\n' "$MCPB_SIGNING_KEY" > "$RUNNER_TEMP/mcpb-key.pem"
           npx mcpb sign build/*.mcpb --cert "$RUNNER_TEMP/mcpb-cert.pem" --key "$RUNNER_TEMP/mcpb-key.pem"
-      - run: npm publish --provenance --access public
+      - name: Publish to npm unless this version is already there
+        run: |
+          name=$(node -p "require('./package.json').name")
+          version=$(node -p "require('./package.json').version")
+          if npm view "$name@$version" version >/dev/null 2>&1; then echo "$name@$version is already published; skipping"; else npm publish --provenance --access public; fi
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
       - name: GitHub release with the signed Claude Desktop extension
-        run: gh release create "$GITHUB_REF_NAME" build/*.mcpb --title "$GITHUB_REF_NAME" --generate-notes
+        run: gh release upload "$GITHUB_REF_NAME" build/*.mcpb --clobber || gh release create "$GITHUB_REF_NAME" build/*.mcpb --title "$GITHUB_REF_NAME" --generate-notes
         env:
           GH_TOKEN: ${{ github.token }}
