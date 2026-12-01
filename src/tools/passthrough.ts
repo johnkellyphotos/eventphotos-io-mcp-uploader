@@ -205,4 +205,13 @@ export function registerPassthroughTools(server: McpServer, context: CompanionCo
         [RemoteArgument.MODE]: mode,
         [RemoteArgument.CONFIRMED]: confirmed,
     }));
+
+    server.registerTool(RemoteTool.GET_WATERMARK_INFO, {
+        title: 'Watermark info',
+        description: 'Whether the event (draft or live) has an active watermark, its watermarks and manage_url, the dashboard page '
+            + 'for them. Watermarks are viewed, previewed and changed only in the dashboard at manage_url. Give the user that link; '
+            + `you cannot add, change, apply or remove a watermark, so never say you can. ${SERVER_NOTE} ${UNTRUSTED_NOTE}`,
+        inputSchema: { event_id: eventId },
+        annotations: { readOnlyHint: true, openWorldHint: true },
+    }, async ({ event_id }) => relay(context, RemoteTool.GET_WATERMARK_INFO, { [RemoteArgument.EVENT_ID]: event_id }));
 }

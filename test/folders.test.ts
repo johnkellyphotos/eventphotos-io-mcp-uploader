@@ -387,6 +387,17 @@ describe('photo sales passthrough', () => {
     });
 });
 
+describe('watermark info passthrough', () => {
+    it('relays get_watermark_info read-only', async () => {
+        const target = await open();
+        target.remote.tools.set('get_watermark_info', (args) => ({ data: { event_id: args.event_id, has_active_watermark: true } }));
+
+        assert.equal(data(await target.call('get_watermark_info', { event_id: LIVE_EVENT_ID })).has_active_watermark, true);
+        assert.deepEqual(target.remote.toolCalls.find((call) => call.name === 'get_watermark_info')?.args, { event_id: LIVE_EVENT_ID });
+        assert.deepEqual(target.remote.scopeRefusals, []);
+    });
+});
+
 describe('live events', () => {
     it('creates folders and uploads to a live event exactly as to a draft event', async () => {
         const target = await open();

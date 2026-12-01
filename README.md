@@ -172,7 +172,9 @@ running the plan again (or planning the same folders again) reuses them.
 
 The companion also passes these EventPhotos IO tools through: `list_image_folders`, `get_upload_settings`,
 `update_upload_settings`, `estimate_upload_cost`, `get_photo_sales_settings` and `update_photo_sales_settings` (the AI
-shows you the current sales mode and prices and changes them only after you agree; paid and hybrid need Stripe connected).
+shows you the current sales mode and prices and changes them only after you agree; paid and hybrid need Stripe connected),
+and `get_watermark_info` (whether the event has an active watermark, and the dashboard link where watermarks are changed;
+the AI cannot change watermarks).
 
 ## Security
 

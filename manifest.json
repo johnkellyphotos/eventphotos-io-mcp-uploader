@@ -35,7 +35,8 @@
     { "name": "estimate_upload_cost", "description": "The credits an upload costs, your balance and any shortfall." },
     { "name": "get_results_import_status", "description": "The race results imported for an event and the supported results providers." },
     { "name": "preview_results_url", "description": "Read a race results link without importing: race, year and result sets." },
-    { "name": "import_results", "description": "Import confirmed result sets from a race results link into an event." }
+    { "name": "import_results", "description": "Import confirmed result sets from a race results link into an event." },
+    { "name": "get_watermark_info", "description": "Whether an event has an active watermark, and the dashboard link where watermarks are changed." }
   ],
   "tools_generated": false,
   "keywords": ["eventphotos", "photos", "upload", "ftps", "events"],

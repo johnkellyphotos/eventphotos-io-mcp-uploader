@@ -17,6 +17,7 @@ export enum RemoteTool {
     GET_RESULTS_IMPORT_STATUS = 'get_results_import_status',
     PREVIEW_RESULTS_URL = 'preview_results_url',
     IMPORT_RESULTS = 'import_results',
+    GET_WATERMARK_INFO = 'get_watermark_info',
 }
 
 export enum RemoteArgument {

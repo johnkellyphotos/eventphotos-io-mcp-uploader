@@ -35,6 +35,7 @@ export const TOOL_SCOPES: Record<string, string> = {
     get_results_import_status: 'events:read',
     preview_results_url: 'events:read',
     import_results: 'events:write',
+    get_watermark_info: 'events:read',
     get_intake_status: 'intake:read',
     get_ftp_sublogin: 'ftp:sublogin',
     rotate_ftp_sublogin: 'ftp:sublogin',
