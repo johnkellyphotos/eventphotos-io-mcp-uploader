@@ -2,7 +2,7 @@
   "manifest_version": "0.3",
   "name": "eventphotos-mcp-uploader",
   "display_name": "EventPhotos IO upload companion",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Scan photo folders on this computer and upload them to your EventPhotos IO events over encrypted FTP.",
   "long_description": "The EventPhotos IO upload companion lets Claude scan a photo folder on this computer, match each folder to an image folder of an event, draft or live (asking you before it creates a new one), plan the upload with its credit cost and anything that would stop the photos being imported, and upload the JPEG and TIFF photos over FTPS (explicit TLS) once you approve. Formats the FTP intake does not accept (PNG, HEIC, RAW, GIF, WEBP, BMP) are listed as left out and never uploaded. It signs in to EventPhotos IO in your browser with four permissions (events:read, events:write to add image folders and monitored FTP folders and change upload settings when you agree, intake:read, ftp:sublogin) and keeps the sign-in in your operating system keychain. On the first upload it creates its own FTP login on your account (the number of app FTP logins per account is a small number set by EventPhotos IO, two by default), whose password is also kept in your operating system keychain; your main FTP login is never used. It connects on port 2021 (FTPS) with passive ports 40000-40500. Uploads resume where they stopped, and nothing is ever deleted on this computer or on EventPhotos IO. Requires an EventPhotos IO Business account.",
   "author": {

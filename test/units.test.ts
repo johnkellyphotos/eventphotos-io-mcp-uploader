@@ -1,3 +1,4 @@
+import { ensureSessionBusAddress } from '../src/auth/Keychain.js';
 import assert from 'node:assert/strict';
 import path from 'node:path';
 import { get } from 'node:http';
@@ -151,5 +152,20 @@ describe('loopback receiver', () => {
         await statusOf(`${receiver.redirectUrl()}?error=access_denied&error_description=${encodeURIComponent('The user said no\u0007')}&state=s4`);
         await denied;
         await receiver.close();
+    });
+});
+
+
+describe('ensureSessionBusAddress', () => {
+    it('fills in the per-user bus on Linux when it is missing and the socket exists', () => {
+        const env: NodeJS.ProcessEnv = {};
+        assert.equal(ensureSessionBusAddress(env, 'linux', (path) => path === '/run/user/1000/bus', 1000), 'unix:path=/run/user/1000/bus');
+        assert.equal(env.DBUS_SESSION_BUS_ADDRESS, 'unix:path=/run/user/1000/bus');
+    });
+    it('keeps an existing address and does nothing off Linux or without the socket', () => {
+        const env: NodeJS.ProcessEnv = { DBUS_SESSION_BUS_ADDRESS: 'unix:path=/custom' };
+        assert.equal(ensureSessionBusAddress(env, 'linux', () => true, 1000), 'unix:path=/custom');
+        assert.equal(ensureSessionBusAddress({}, 'darwin', () => true, 501), undefined);
+        assert.equal(ensureSessionBusAddress({}, 'linux', () => false, 1000), undefined);
     });
 });
