@@ -1,6 +1,6 @@
 {
   "name": "@eventphotos-io/mcp-uploader",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "EventPhotos IO upload companion: an MCP server that scans local photo folders and uploads them to your EventPhotos IO events over FTPS.",
   "license": "MIT",
   "author": "EventPhotos IO",

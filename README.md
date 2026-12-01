@@ -121,8 +121,9 @@ Ask your AI app something like "Upload the photos in my Race 2026 folder to my r
    photos already uploaded, photos left out and why, the credit cost and your balance, anything that would stop the
    photos being imported, and an estimated time,
 5. show you the plan and wait for your yes,
-6. upload (`upload_photos`). If your app supports it, the companion asks you directly to confirm. It creates the folders
-   the plan lists, then uploads,
+6. upload (`upload_photos`), only after you have said yes in the conversation: the assistant passes `confirmed: true`,
+   and without it nothing is uploaded. If your app also shows a confirmation popup, declining it stops the upload; a popup
+   the app answers by itself does not start one. It creates the folders the plan lists, then uploads,
 7. report progress (`upload_progress`) and, when it is done, intake status and links (`get_intake_status`,
    `get_event_links`).
 

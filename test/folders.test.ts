@@ -227,7 +227,7 @@ describe('upload_photos with folders to create', () => {
         const plan = data(await target.call('plan_upload', { event_id: DRAFT_EVENT_ID, mappings: [{ folder, new_folder_name: 'Podium' }] }));
         const planId = String(plan.plan_id);
 
-        const started = data(await target.call('upload_photos', { plan_id: planId }));
+        const started = data(await target.call('upload_photos', { plan_id: planId, confirmed: true }));
         assert.equal(started.upload, 'started');
         assert.equal(started.confirmation, 'confirmed_by_user');
         assert.deepEqual(started.created, {
@@ -252,11 +252,45 @@ describe('upload_photos with folders to create', () => {
         assert.deepEqual(data(await target.call('upload_progress', { plan_id: planId })).created, started.created);
     });
 
+    it('creates and uploads nothing without confirmed: true, even when the popup would accept', async () => {
+        const target = await open({ elicitation: ElicitationMode.ACCEPT });
+        const folder = await photos(target, 'Podium', 1);
+        const plan = data(await target.call('plan_upload', { event_id: DRAFT_EVENT_ID, mappings: [{ folder, new_folder_name: 'Podium' }] }));
+        const result = data(await target.call('upload_photos', { plan_id: String(plan.plan_id) }));
+        assert.equal(result.upload, 'not_started');
+        assert.equal(result.confirmation, 'no_answer');
+        assert.match(String(result.message), /confirmed: true/);
+        assert.equal(target.elicitations.length, 0);
+        assert.deepEqual(created(target), []);
+        assert.equal(target.ftp.files.size, 0);
+    });
+
+    it('uploads on the chat confirmation when the app cancels the popup, and logs the reply', async () => {
+        const target = await open({ elicitation: ElicitationMode.CANCEL });
+        const folder = await photos(target, 'Podium', 1);
+        const plan = data(await target.call('plan_upload', { event_id: DRAFT_EVENT_ID, mappings: [{ folder, new_folder_name: 'Podium' }] }));
+        const started = data(await target.call('upload_photos', { plan_id: String(plan.plan_id), confirmed: true }));
+        assert.equal(started.upload, 'started');
+        assert.equal(started.confirmation, 'no_answer');
+        assert.equal((await target.waitForUpload(String(plan.plan_id))).status, 'completed');
+        assert.ok(target.logs.some((line) => /Confirmation popup answered: action=cancel/.test(line)));
+    });
+
+    it('treats an unreadable popup answer as no answer, not a decline', async () => {
+        const target = await open({ elicitation: ElicitationMode.UNREADABLE });
+        const folder = await photos(target, 'Podium', 1);
+        const plan = data(await target.call('plan_upload', { event_id: DRAFT_EVENT_ID, mappings: [{ folder, new_folder_name: 'Podium' }] }));
+        const started = data(await target.call('upload_photos', { plan_id: String(plan.plan_id), confirmed: true }));
+        assert.equal(started.upload, 'started');
+        assert.equal(started.confirmation, 'no_answer');
+        assert.ok(target.logs.some((line) => /Confirmation popup (answered: action=accept start_upload="true"|failed or its answer could not be read)/.test(line)));
+    });
+
     it('creates nothing when the user declines', async () => {
         const target = await open({ elicitation: ElicitationMode.DECLINE });
         const folder = await photos(target, 'Podium', 1);
         const plan = data(await target.call('plan_upload', { event_id: DRAFT_EVENT_ID, mappings: [{ folder, new_folder_name: 'Podium' }] }));
-        assert.equal(data(await target.call('upload_photos', { plan_id: String(plan.plan_id) })).upload, 'not_started');
+        assert.equal(data(await target.call('upload_photos', { plan_id: String(plan.plan_id), confirmed: true })).upload, 'not_started');
         assert.deepEqual(created(target), []);
     });
 
@@ -267,7 +301,7 @@ describe('upload_photos with folders to create', () => {
         const plan = data(await target.call('plan_upload', { event_id: DRAFT_EVENT_ID, mappings: [{ folder, new_folder_name: 'Podium' }] }));
         const planId = String(plan.plan_id);
 
-        const refused = errorText(await target.call('upload_photos', { plan_id: planId }));
+        const refused = errorText(await target.call('upload_photos', { plan_id: planId, confirmed: true }));
         assert.match(refused, /did not start and nothing was created/);
         assert.match(refused, /"Accept image uploads" is off.*accept_uploads=true/);
         assert.deepEqual(created(target), []);
@@ -276,7 +310,7 @@ describe('upload_photos with folders to create', () => {
 
         data(await target.call('update_upload_settings', { event_id: DRAFT_EVENT_ID, accept_uploads: true }));
         assert.deepEqual(target.remote.toolCalls.find((call) => call.name === 'update_upload_settings')?.args, { event_id: DRAFT_EVENT_ID, accept_uploads: true });
-        assert.equal(data(await target.call('upload_photos', { plan_id: planId })).upload, 'started');
+        assert.equal(data(await target.call('upload_photos', { plan_id: planId, confirmed: true })).upload, 'started');
         assert.equal((await target.waitForUpload(planId)).status, 'completed');
         assert.equal(target.ftp.files.size, 2);
     });
@@ -288,7 +322,7 @@ describe('upload_photos with folders to create', () => {
         const plan = data(await target.call('plan_upload', { event_id: DRAFT_EVENT_ID, mappings: [{ folder }] }));
         assert.deepEqual(plan.will_create, { untrusted: { image_folders: [], monitors: ['Podium'] } });
 
-        const started = data(await target.call('upload_photos', { plan_id: String(plan.plan_id) }));
+        const started = data(await target.call('upload_photos', { plan_id: String(plan.plan_id), confirmed: true }));
         assert.deepEqual(started.created, { image_folders: [], monitors: [{ monitor_id: 100, folder_id: 9, untrusted: { folder_path: 'Home/race/podium' } }] });
         assert.deepEqual(created(target), ['add_monitored_folder']);
         assert.equal((await target.waitForUpload(String(plan.plan_id))).status, 'completed');
@@ -302,7 +336,7 @@ describe('after a failed upload', () => {
         const folder = await photos(target, 'Podium', 1);
         const plan = data(await target.call('plan_upload', { event_id: DRAFT_EVENT_ID, mappings: [{ folder, new_folder_name: 'Podium' }] }));
 
-        const refused = errorText(await target.call('upload_photos', { plan_id: String(plan.plan_id) }));
+        const refused = errorText(await target.call('upload_photos', { plan_id: String(plan.plan_id), confirmed: true }));
         assert.match(refused, /Storage is full\..*stay on for 72 hours.*reuses them/);
         assert.deepEqual(created(target), ['add_image_folder', 'add_monitored_folder']);
     });
@@ -312,7 +346,7 @@ describe('after a failed upload', () => {
         const folder = await photos(target, 'Podium', 3);
         const plan = data(await target.call('plan_upload', { event_id: DRAFT_EVENT_ID, mappings: [{ folder, new_folder_name: 'Podium' }] }));
         const planId = String(plan.plan_id);
-        data(await target.call('upload_photos', { plan_id: planId }));
+        data(await target.call('upload_photos', { plan_id: planId, confirmed: true }));
         assert.equal((await target.waitForUpload(planId)).status, 'stopped');
         assert.match(String(data(await target.call('upload_progress', { plan_id: planId })).created_note), /72 hours/);
 
@@ -324,7 +358,7 @@ describe('after a failed upload', () => {
         const target = await open();
         const folder = await photos(target, 'Podium', 1);
         const plan = data(await target.call('plan_upload', { event_id: DRAFT_EVENT_ID, mappings: [{ folder, new_folder_name: 'Podium' }] }));
-        data(await target.call('upload_photos', { plan_id: String(plan.plan_id) }));
+        data(await target.call('upload_photos', { plan_id: String(plan.plan_id), confirmed: true }));
         await target.waitForUpload(String(plan.plan_id));
         assert.equal(data(await target.call('upload_progress', { plan_id: String(plan.plan_id) })).created_note, undefined);
     });
@@ -345,7 +379,7 @@ describe('permissions', () => {
         const folder = await photos(target, 'Podium', 1);
         data(await target.call('update_upload_settings', { event_id: DRAFT_EVENT_ID, accept_uploads: true, edit_preset_id: EDIT_PRESET_ID, keep_original: true, max_photos: 500 }));
         const plan = data(await target.call('plan_upload', { event_id: DRAFT_EVENT_ID, mappings: [{ folder, new_folder_name: 'Podium' }] }));
-        data(await target.call('upload_photos', { plan_id: String(plan.plan_id) }));
+        data(await target.call('upload_photos', { plan_id: String(plan.plan_id), confirmed: true }));
         assert.equal((await target.waitForUpload(String(plan.plan_id))).status, 'completed');
         assert.deepEqual(target.remote.scopeRefusals, []);
         assert.deepEqual(created(target), ['update_upload_settings', 'add_image_folder', 'add_monitored_folder']);
@@ -403,7 +437,7 @@ describe('live events', () => {
         const target = await open();
         const folder = await photos(target, 'Podium', 2);
         const plan = data(await target.call('plan_upload', { event_id: LIVE_EVENT_ID, mappings: [{ folder, new_folder_name: 'Podium' }] }));
-        const started = data(await target.call('upload_photos', { plan_id: String(plan.plan_id) }));
+        const started = data(await target.call('upload_photos', { plan_id: String(plan.plan_id), confirmed: true }));
         assert.equal(started.upload, 'started');
         assert.deepEqual(target.remote.toolCalls.find((call) => call.name === 'add_image_folder')?.args, { event_id: LIVE_EVENT_ID, name: 'Podium' });
         assert.equal((await target.waitForUpload(String(plan.plan_id))).status, 'completed');

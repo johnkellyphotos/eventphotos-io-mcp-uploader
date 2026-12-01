@@ -37,7 +37,7 @@ async function plan(target: Harness, folder: string, imageFolder = 'Finish'): Pr
 }
 
 async function upload(target: Harness, planId: string): Promise<Progress> {
-    const started = data(await target.call('upload_photos', { plan_id: planId }));
+    const started = data(await target.call('upload_photos', { plan_id: planId, confirmed: true }));
     assert.equal(started.upload, 'started');
     return await target.waitForUpload(planId) as unknown as Progress;
 }
@@ -88,7 +88,7 @@ describe('upload_photos', () => {
             host: 'localhost', port: target.ftp.port, tls: 'none', username: 'owner-mcp-1', password: 'x', events_root: '/', sublogin_id: 11, created: true,
         } }));
         const folder = await photos(target, 'Finish', 1);
-        const result = await target.call('upload_photos', { plan_id: await plan(target, folder) });
+        const result = await target.call('upload_photos', { plan_id: await plan(target, folder), confirmed: true });
         assert.match(errorText(result), /only uploads over FTPS \(explicit TLS\)/);
         assert.equal(target.ftp.logins, 0);
     });
@@ -387,7 +387,7 @@ describe('upload_photos', () => {
         const target = await open({ elicitation: ElicitationMode.DECLINE });
         const folder = await photos(target, 'Finish', 2);
         const planId = await plan(target, folder);
-        const answer = data(await target.call('upload_photos', { plan_id: planId }));
+        const answer = data(await target.call('upload_photos', { plan_id: planId, confirmed: true }));
 
         assert.equal(answer.upload, 'not_started');
         assert.equal(answer.confirmation, 'declined_by_user');
@@ -402,7 +402,7 @@ describe('upload_photos', () => {
         const target = await open({ elicitation: ElicitationMode.ACCEPT });
         const folder = await photos(target, 'Finish', 2);
         const planId = await plan(target, folder);
-        const answer = data(await target.call('upload_photos', { plan_id: planId }));
+        const answer = data(await target.call('upload_photos', { plan_id: planId, confirmed: true }));
         assert.equal(answer.confirmation, 'confirmed_by_user');
         assert.equal((await target.waitForUpload(planId)).status, 'completed');
     });
@@ -411,7 +411,7 @@ describe('upload_photos', () => {
         const target = await open({ elicitation: ElicitationMode.UNSUPPORTED });
         const folder = await photos(target, 'Finish', 1);
         const planId = await plan(target, folder);
-        const answer = data(await target.call('upload_photos', { plan_id: planId }));
+        const answer = data(await target.call('upload_photos', { plan_id: planId, confirmed: true }));
         assert.equal(answer.confirmation, 'app_cannot_ask');
         assert.equal(target.elicitations.length, 0);
         await target.waitForUpload(planId);
@@ -433,14 +433,14 @@ describe('upload_photos', () => {
             intake_page: 'https://example.test/Dashboard/event/7/#intake',
         } }));
         const folder = await photos(target, 'Finish', 1);
-        const result = await target.call('upload_photos', { plan_id: await plan(target, folder) });
+        const result = await target.call('upload_photos', { plan_id: await plan(target, folder), confirmed: true });
         assert.match(errorText(result), /turning photos away.*Storage is full: new photos are refused\..*#intake/);
         assert.equal(target.ftp.logins, 0);
     });
 
     it('refuses to run a plan that was not made in this session', async () => {
         const target = await open();
-        const result = await target.call('upload_photos', { plan_id: '3f1d2a4e-8b7c-4d6e-9f00-112233445566' });
+        const result = await target.call('upload_photos', { plan_id: '3f1d2a4e-8b7c-4d6e-9f00-112233445566', confirmed: true });
         assert.match(errorText(result), /plan_upload first/);
     });
 

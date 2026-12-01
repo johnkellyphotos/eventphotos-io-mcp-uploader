@@ -120,6 +120,8 @@ export function errorText(result: CallToolResult): string {
 export enum ElicitationMode {
     ACCEPT = 'accept',
     DECLINE = 'decline',
+    CANCEL = 'cancel',
+    UNREADABLE = 'unreadable',
     UNSUPPORTED = 'unsupported',
 }
 
@@ -358,7 +360,12 @@ export async function startHarness(options: HarnessOptions = {}): Promise<Harnes
     if (elicitation !== ElicitationMode.UNSUPPORTED) {
         client.setRequestHandler(ElicitRequestSchema, async (request) => {
             elicitations.push(request.params);
-            return elicitation === ElicitationMode.ACCEPT ? { action: 'accept', content: { start_upload: true } } : { action: 'decline' };
+            switch (elicitation) {
+                case ElicitationMode.ACCEPT: return { action: 'accept', content: { start_upload: true } };
+                case ElicitationMode.CANCEL: return { action: 'cancel' };
+                case ElicitationMode.UNREADABLE: return { action: 'accept', content: { start_upload: 'true' } };
+                default: return { action: 'decline' };
+            }
         });
     }
     const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();

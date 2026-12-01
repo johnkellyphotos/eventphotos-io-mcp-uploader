@@ -1,4 +1,5 @@
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import type { Logger } from '../Logger.js';
 import { mergeLeftOut, notAcceptedSummary } from '../leftOut.js';
 import { CONTENT_MISMATCH_REASON, tooLargeReason, tooSmallReason } from '../scan/IntakeRules.js';
 import { cleanText, NAME_MAX, PATH_MAX, UNTRUSTED } from '../untrusted.js';
@@ -7,12 +8,13 @@ import { planTargets, planTotals, type UploadPlan } from '../upload/UploadPlan.j
 export enum Confirmation {
     CONFIRMED_BY_USER = 'confirmed_by_user',
     DECLINED_BY_USER = 'declined_by_user',
+    NO_ANSWER = 'no_answer',
     APP_CANNOT_ASK = 'app_cannot_ask',
-    ASKING_FAILED = 'asking_failed',
 }
 
 export const CONFIRM_FIELD = 'start_upload';
 const ACCEPT = 'accept';
+const DECLINE = 'decline';
 const BOOLEAN = 'boolean';
 const OBJECT = 'object';
 const EVENT_NAME = 'event_name';
@@ -92,8 +94,12 @@ function leftOutLines(plan: UploadPlan): string[] {
     return lines;
 }
 
-/** Asks the user directly (MCP elicitation) when the app supports it; the AI's own claim of approval cannot be checked. */
-export async function confirmWithUser(server: McpServer, plan: UploadPlan): Promise<Confirmation> {
+/**
+ * Asks the user directly (MCP elicitation) when the app supports it. Only an explicit accept with the box ticked confirms and only
+ * an explicit decline declines; a cancelled or unreadable reply is NO_ANSWER, because some apps answer the popup themselves without
+ * showing it. The raw reply is logged so that can be seen.
+ */
+export async function confirmWithUser(server: McpServer, plan: UploadPlan, logger: Logger): Promise<Confirmation> {
     if (server.server.getClientCapabilities()?.elicitation?.form === undefined) {
         return Confirmation.APP_CANNOT_ASK;
     }
@@ -108,8 +114,17 @@ export async function confirmWithUser(server: McpServer, plan: UploadPlan): Prom
                 required: [CONFIRM_FIELD],
             },
         }, { timeout: CONFIRM_TIMEOUT_MS });
-        return answer.action === ACCEPT && answer.content?.[CONFIRM_FIELD] === true ? Confirmation.CONFIRMED_BY_USER : Confirmation.DECLINED_BY_USER;
-    } catch {
-        return Confirmation.ASKING_FAILED;
+        const ticked = answer.content?.[CONFIRM_FIELD];
+        logger.info(`Confirmation popup answered: action=${String(answer.action)} ${CONFIRM_FIELD}=${JSON.stringify(ticked)}`);
+        if (answer.action === ACCEPT && ticked === true) {
+            return Confirmation.CONFIRMED_BY_USER;
+        }
+        if (answer.action === DECLINE || (answer.action === ACCEPT && ticked === false)) {
+            return Confirmation.DECLINED_BY_USER;
+        }
+        return Confirmation.NO_ANSWER;
+    } catch (error) {
+        logger.warn(`Confirmation popup failed or its answer could not be read: ${error instanceof Error ? error.message : String(error)}`);
+        return Confirmation.NO_ANSWER;
     }
 }

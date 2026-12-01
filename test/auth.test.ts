@@ -123,7 +123,7 @@ describe('sign-in (OAuth 2.1 against the remote server)', () => {
             assert.equal(request.headers['x-eventphotos-companion-version'], VERSION, `${request.method} ${request.path}`);
         }
         assert.equal(USER_AGENT, `eventphotos-mcp-uploader/${VERSION}`);
-        assert.equal(VERSION, '1.0.0');
+        assert.equal(VERSION, '1.0.1');
     });
 
     it('surfaces the server\'s upgrade message when it refuses this companion version', async () => {
@@ -186,7 +186,7 @@ describe('without an OS keychain', () => {
             ['get_intake_status', { event_id: DRAFT_EVENT_ID }],
             ['get_event_links', { event_id: DRAFT_EVENT_ID }],
             ['plan_upload', { event_id: DRAFT_EVENT_ID, mappings: [{ folder: target.photos }] }],
-            ['upload_photos', { plan_id: '3f1d2a4e-8b7c-4d6e-9f00-112233445566' }],
+            ['upload_photos', { plan_id: '3f1d2a4e-8b7c-4d6e-9f00-112233445566', confirmed: true }],
         ] as const) {
             assert.equal(errorText(await target.call(tool, args)), KEYCHAIN_UNAVAILABLE_MESSAGE, tool);
         }
